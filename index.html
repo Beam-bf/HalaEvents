@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HalaEvents · Guest check-in demo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:930px;padding:4vw;background:#f6f6f2;color:#192547;font:16px/1.5 system-ui,sans-serif}
+header,li,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{font-size:1.2rem;font-weight:800}
+small{color:#515a77;font-size:.86rem;font-weight:500}
+section{margin:28px 0;padding:clamp(20px,4vw,42px);background:#1f2855;color:white;border-radius:20px}
+section strong{color:#c6f992}
+h1{font-size:clamp(27px,6vw,48px);line-height:1.1;letter-spacing:-.04em;margin:14px 0 22px}
+progress{width:100%;accent-color:#c6f992;display:block;margin-top:12px}
+input,button{border:1px solid #ccd1df;border-radius:10px;padding:12px;font:inherit;background:white;color:inherit}
+input{width:100%;min-width:0}
+button{cursor:pointer;font-weight:600;white-space:nowrap}
+button:hover{background:#e5ebff}
+ul{padding:0;background:white;border-radius:16px}
+li{padding:18px;border-bottom:1px solid #eee}
+li button{background:#e2f7cf;border:0}
+li button[aria-pressed=true]{background:#eeeef6}
+@media(max-width:500px){.tools{align-items:stretch;flex-direction:column}li{padding:13px}}
+</style>
+</head>
+<body>
+<header>HalaEvents <small>Demo · Fictional guests</small></header>
+<main>
+<section>
+  Registration desk · Hall A
+  <h1>Dubai Design Forum</h1>
+  <strong role="status" id="total"></strong>
+  <progress aria-label="Check-in progress"></progress>
+</section>
+<div class="tools">
+  <input type="search" aria-label="Find a guest" placeholder="Search by name or pass ID">
+  <button id="reset">Reset demo</button>
+</div>
+<ul aria-label="Guests"></ul>
+<p id="empty" hidden>No guests match this search.</p>
+<small>Sample data only. Changes stay in this tab until you refresh.</small>
+</main>
+<script>
+const guests = ['Sara Ali','Leo Park','Amina Noor','Iris Chen','Daniel Roy','Maya Khan']
+  .map((name, i) => ({name, id: 'DF-' + (101 + i), arrived: false}));
+const search = document.querySelector('input');
+const list = document.querySelector('ul');
+const progress = document.querySelector('progress');
+progress.max = guests.length;
+
+function render(focusId) {
+  const count = guests.filter(g => g.arrived).length;
+  document.querySelector('#total').textContent = count + ' of ' + guests.length + ' checked in';
+  progress.value = count;
+  list.replaceChildren();
+  for (const guest of guests) {
+    if (!(guest.name + ' ' + guest.id).toLowerCase().includes(search.value.trim().toLowerCase())) continue;
+    const row = document.createElement('li');
+    const label = document.createElement('div');
+    const name = document.createElement('strong');
+    const detail = document.createElement('small');
+    name.textContent = guest.name;
+    detail.textContent = guest.id + (guest.arrived ? ' · Checked in' : ' · Expected');
+    label.append(name, document.createElement('br'), detail);
+    const action = document.createElement('button');
+    action.textContent = guest.arrived ? 'Undo' : 'Check in';
+    action.setAttribute('aria-label', action.textContent + ' ' + guest.name);
+    action.setAttribute('aria-pressed', String(guest.arrived));
+    action.onclick = () => {
+      guest.arrived = !guest.arrived;
+      render(guest.id);
+    };
+    row.append(label, action);
+    list.append(row);
+    if (focusId === guest.id) action.focus();
+  }
+  document.querySelector('#empty').hidden = list.childElementCount > 0;
+}
+search.oninput = () => render();
+document.querySelector('#reset').onclick = () => {
+  guests.forEach(g => { g.arrived = false; });
+  search.value = '';
+  render();
+};
+render();
+</script>
+</body>
+</html>
